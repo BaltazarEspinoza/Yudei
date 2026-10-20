@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>PEC - Dashboard de Proyectos</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background-color: #f4f4f9; }
+        .card { background: white; padding: 15px; margin-bottom: 10px; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        h1 { color: #333; }
+        a { text-decoration: none; color: #0066cc; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>Mis Proyectos (Vista 1)</h1>
+    <div id="contenedor-proyectos">Cargando proyectos...</div>
+
+    <script>
+        // Consumir el Endpoint 1 del Backend
+        fetch('http://localhost:3000/api/proyectos')
+            .then(respuesta => respuesta.json())
+            .then(proyectos => {
+                const contenedor = document.getElementById('contenedor-proyectos');
+                contenedor.innerHTML = ''; // Limpiar mensaje de carga
+                
+                proyectos.forEach(proyecto => {
+                    const div = document.createElement('div');
+                    div.className = 'card';
+                    div.innerHTML = `
+                        <h3>${proyecto.nombre}</h3>
+                        <p><strong>Estado:</strong> ${proyecto.estado} | <strong>Mi Rol:</strong> ${proyecto.rol}</p>
+                        <a href="documentos.html?proyectoId=${proyecto.id}">Ver Documentos del Proyecto &rarr;</a>
+                    `;
+                    contenedor.appendChild(div);
+                });
+            })
+            .catch(error => console.error('Error de conexión:', error));
+    </script>
+</body>
+</html>

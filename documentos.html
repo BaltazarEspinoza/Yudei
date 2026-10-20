@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>PEC - Documentos del Proyecto</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background-color: #f4f4f9; }
+        .doc-item { background: white; padding: 10px 15px; margin-bottom: 8px; border-left: 5px solid #0066cc; }
+        .estado-borrador { color: gray; }
+        .estado-aprobado { color: green; font-weight: bold; }
+        .btn-volver { display: inline-block; margin-bottom: 20px; color: #333; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="btn-volver">&larr; Volver a Proyectos</a>
+    <h1>Documentos del Proyecto (Vista 2)</h1>
+    <div id="contenedor-documentos">Cargando documentos...</div>
+
+    <script>
+        // Obtener el ID del proyecto desde la URL (Ej: documentos.html?proyectoId=1)
+        const parametrosUrl = new URLSearchParams(window.location.search);
+        const proyectoId = parametrosUrl.get('proyectoId');
+
+        if (proyectoId) {
+            // Consumir el Endpoint 2 del Backend
+            fetch(`http://localhost:3000/api/proyectos/${proyectoId}/documentos`)
+                .then(respuesta => respuesta.json())
+                .then(documentos => {
+                    const contenedor = document.getElementById('contenedor-documentos');
+                    
+                    if(documentos.length === 0) {
+                        contenedor.innerHTML = '<p>No hay documentos para este proyecto.</p>';
+                        return;
+                    }
+
+                    contenedor.innerHTML = '';
+                    documentos.forEach(doc => {
+                        const div = document.createElement('div');
+                        div.className = 'doc-item';
+                        // Asignar clase CSS según el estado (Patrón State en la UI)
+                        const claseEstado = doc.estado === 'Aprobado' ? 'estado-aprobado' : 'estado-borrador';
+                        
+                        div.innerHTML = `
+                            <h4>${doc.titulo}</h4>
+                            <p><strong>Autor:</strong> ${doc.autor}</p>
+                            <p><strong>Estado:</strong> <span class="${claseEstado}">${doc.estado}</span></p>
+                        `;
+                        contenedor.appendChild(div);
+                    });
+                })
+                .catch(error => console.error('Error de conexión:', error));
+        } else {
+            document.getElementById('contenedor-documentos').innerHTML = '<p>Error: No se especificó un proyecto.</p>';
+        }
+    </script>
+</body>
+</html>
