@@ -2,38 +2,62 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>PEC - Dashboard de Proyectos</title>
+    <title>CuriDocs - Dashboard</title>
     <style>
-        body { font-family: Arial, sans-serif; padding: 20px; background-color: #f4f4f9; }
-        .card { background: white; padding: 15px; margin-bottom: 10px; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        h1 { color: #333; }
-        a { text-decoration: none; color: #0066cc; font-weight: bold; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #f0f2f5; color: #333; }
+        .navbar { background-color: #004080; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .navbar h2 { margin: 0; font-size: 1.5rem; }
+        .container { padding: 20px; max-width: 900px; margin: auto; }
+        .card { background: white; padding: 20px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); border-left: 5px solid #004080; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .card-header h3 { margin: 0; color: #004080; }
+        .btn { padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.9rem; text-decoration: none; display: inline-block; }
+        .btn-primary { background-color: #28a745; color: white; }
+        .btn-secondary { background-color: #e2e6ea; color: #333; }
+        .btn-danger { background-color: #dc3545; color: white; }
+        .btn-link { background-color: #007bff; color: white; }
+        .actions { margin-top: 15px; display: flex; gap: 10px; }
     </style>
 </head>
 <body>
-    <h1>Mis Proyectos (Vista 1)</h1>
-    <div id="contenedor-proyectos">Cargando proyectos...</div>
+    <div class="navbar">
+        <h2>CuriDocs (Sistema PEC)</h2>
+        <button class="btn btn-primary" onclick="alert('Mockup: Abriría modal para Crear Nuevo Proyecto (RF-01)')">+ Nuevo Proyecto</button>
+    </div>
+
+    <div class="container">
+        <h2>Mis Proyectos Activos</h2>
+        <div id="contenedor-proyectos">Cargando proyectos desde el servidor...</div>
+    </div>
 
     <script>
-        // Consumir el Endpoint 1 del Backend
         fetch('http://localhost:3000/api/proyectos')
             .then(respuesta => respuesta.json())
             .then(proyectos => {
                 const contenedor = document.getElementById('contenedor-proyectos');
-                contenedor.innerHTML = ''; // Limpiar mensaje de carga
+                contenedor.innerHTML = ''; 
                 
                 proyectos.forEach(proyecto => {
                     const div = document.createElement('div');
                     div.className = 'card';
                     div.innerHTML = `
-                        <h3>${proyecto.nombre}</h3>
-                        <p><strong>Estado:</strong> ${proyecto.estado} | <strong>Mi Rol:</strong> ${proyecto.rol}</p>
-                        <a href="documentos.html?proyectoId=${proyecto.id}">Ver Documentos del Proyecto &rarr;</a>
+                        <div class="card-header">
+                            <h3>${proyecto.nombre}</h3>
+                            <span style="background:#eee; padding:5px; border-radius:4px;">Rol: ${proyecto.rol}</span>
+                        </div>
+                        <p><strong>Estado Actual:</strong> ${proyecto.estado}</p>
+                        
+                        <div class="actions">
+                            <a href="documentos.html?proyectoId=${proyecto.id}" class="btn btn-link">Ver Documentos y Tareas &rarr;</a>
+                            <button class="btn btn-secondary" onclick="alert('Mockup: Editar Info del Proyecto (RF-02)')">Editar</button>
+                            <button class="btn btn-secondary" onclick="alert('Mockup: Gestionar Integrantes (RF-03)')">Equipo</button>
+                            <button class="btn btn-danger" onclick="alert('Mockup: Eliminar Proyecto')">Eliminar</button>
+                        </div>
                     `;
                     contenedor.appendChild(div);
                 });
             })
-            .catch(error => console.error('Error de conexión:', error));
+            .catch(error => console.error('Error:', error));
     </script>
 </body>
 </html>

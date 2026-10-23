@@ -2,55 +2,75 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>PEC - Documentos del Proyecto</title>
+    <title>Workspace - Proyecto</title>
     <style>
-        body { font-family: Arial, sans-serif; padding: 20px; background-color: #f4f4f9; }
-        .doc-item { background: white; padding: 10px 15px; margin-bottom: 8px; border-left: 5px solid #0066cc; }
-        .estado-borrador { color: gray; }
-        .estado-aprobado { color: green; font-weight: bold; }
-        .btn-volver { display: inline-block; margin-bottom: 20px; color: #333; text-decoration: none; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #f0f2f5; color: #333; }
+        .navbar { background-color: #343a40; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .navbar a { color: #adb5bd; text-decoration: none; font-weight: bold; }
+        .container { padding: 20px; max-width: 900px; margin: auto; }
+        .doc-card { background: white; padding: 15px; margin-bottom: 12px; border-radius: 5px; border-left: 5px solid gray; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .estado-borrador { border-left-color: #ffc107; }
+        .estado-revision { border-left-color: #17a2b8; }
+        .estado-aprobado { border-left-color: #28a745; }
+        .btn { padding: 6px 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: bold; }
+        .btn-primary { background-color: #007bff; color: white; }
+        .btn-success { background-color: #28a745; color: white; }
+        .btn-pdf { background-color: #dc3545; color: white; }
+        .toolbar { margin-bottom: 20px; padding: 10px; background: white; border-radius: 5px; display: flex; gap: 10px; }
     </style>
 </head>
 <body>
-    <a href="index.html" class="btn-volver">&larr; Volver a Proyectos</a>
-    <h1>Documentos del Proyecto (Vista 2)</h1>
-    <div id="contenedor-documentos">Cargando documentos...</div>
+    <div class="navbar">
+        <a href="index.html">&larr; Volver al Dashboard</a>
+        <h2 style="margin: 0; font-size: 1.2rem;">Workspace del Proyecto</h2>
+    </div>
+
+    <div class="container">
+        <div class="toolbar">
+            <button class="btn btn-primary" onclick="alert('Mockup: Instanciar nuevo elemento con Factory Method')">+ Nuevo Requisito / Hito</button>
+            <button class="btn btn-primary" style="background-color: #17a2b8;" onclick="alert('Mockup: Asignar nueva tarea (RF-15)')">+ Nueva Tarea</button>
+        </div>
+
+        <h3>Documentación y Requisitos</h3>
+        <div id="contenedor-documentos">Cargando elementos...</div>
+    </div>
 
     <script>
-        // Obtener el ID del proyecto desde la URL (Ej: documentos.html?proyectoId=1)
-        const parametrosUrl = new URLSearchParams(window.location.search);
-        const proyectoId = parametrosUrl.get('proyectoId');
+        const params = new URLSearchParams(window.location.search);
+        const proyectoId = params.get('proyectoId');
 
         if (proyectoId) {
-            // Consumir el Endpoint 2 del Backend
             fetch(`http://localhost:3000/api/proyectos/${proyectoId}/documentos`)
-                .then(respuesta => respuesta.json())
+                .then(res => res.json())
                 .then(documentos => {
                     const contenedor = document.getElementById('contenedor-documentos');
-                    
                     if(documentos.length === 0) {
-                        contenedor.innerHTML = '<p>No hay documentos para este proyecto.</p>';
+                        contenedor.innerHTML = '<p>No hay elementos para este proyecto.</p>';
                         return;
                     }
 
                     contenedor.innerHTML = '';
                     documentos.forEach(doc => {
-                        const div = document.createElement('div');
-                        div.className = 'doc-item';
-                        // Asignar clase CSS según el estado (Patrón State en la UI)
-                        const claseEstado = doc.estado === 'Aprobado' ? 'estado-aprobado' : 'estado-borrador';
+                        let claseEstado = 'estado-borrador';
+                        if(doc.estado === 'En Revisión') claseEstado = 'estado-revision';
+                        if(doc.estado === 'Aprobado') claseEstado = 'estado-aprobado';
                         
+                        const div = document.createElement('div');
+                        div.className = `doc-card ${claseEstado}`;
                         div.innerHTML = `
-                            <h4>${doc.titulo}</h4>
-                            <p><strong>Autor:</strong> ${doc.autor}</p>
-                            <p><strong>Estado:</strong> <span class="${claseEstado}">${doc.estado}</span></p>
+                            <div>
+                                <h4 style="margin: 0 0 5px 0;">${doc.titulo}</h4>
+                                <small>Autor: ${doc.autor} | Estado: <strong>${doc.estado}</strong></small>
+                            </div>
+                            <div style="display:flex; gap: 8px;">
+                                <button class="btn btn-primary" onclick="alert('Mockup: Abre editor de texto (RF-21). Bloqueado si está aprobado (Patrón State).')">Editar</button>
+                                <button class="btn btn-success" onclick="alert('Mockup: Cambia estado a Aprobado (Patrón State / RF-16)')">Aprobar</button>
+                                <button class="btn btn-pdf" onclick="alert('Mockup: Llama al GeneradorPdfFacade para exportar (RF-23)')">PDF</button>
+                            </div>
                         `;
                         contenedor.appendChild(div);
                     });
-                })
-                .catch(error => console.error('Error de conexión:', error));
-        } else {
-            document.getElementById('contenedor-documentos').innerHTML = '<p>Error: No se especificó un proyecto.</p>';
+                });
         }
     </script>
 </body>
