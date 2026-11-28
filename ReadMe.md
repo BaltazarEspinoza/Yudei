@@ -1,0 +1,1 @@
+Para iniciar el servidor, desde la carpeta Yudei ejecuta node server.js y abre http://localhost:3000
