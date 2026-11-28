@@ -2,62 +2,57 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>CuriDocs - Dashboard</title>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #f0f2f5; color: #333; }
-        .navbar { background-color: #004080; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
-        .navbar h2 { margin: 0; font-size: 1.5rem; }
-        .container { padding: 20px; max-width: 900px; margin: auto; }
-        .card { background: white; padding: 20px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); border-left: 5px solid #004080; }
-        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        .card-header h3 { margin: 0; color: #004080; }
-        .btn { padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.9rem; text-decoration: none; display: inline-block; }
-        .btn-primary { background-color: #28a745; color: white; }
-        .btn-secondary { background-color: #e2e6ea; color: #333; }
-        .btn-danger { background-color: #dc3545; color: white; }
-        .btn-link { background-color: #007bff; color: white; }
-        .actions { margin-top: 15px; display: flex; gap: 10px; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#173b73">
+    <title>Yudei | Proyectos</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
 </head>
-<body>
-    <div class="navbar">
-        <h2>Yudei</h2>
-        <button class="btn btn-primary" onclick="alert('Mockup: Abriría modal para Crear Nuevo Proyecto (RF-01)')">+ Nuevo Proyecto</button>
-    </div>
+<body data-page="dashboard">
+    <header class="topbar">
+        <a class="brand" href="index.html" aria-label="Yudei, inicio">
+            <span class="brand-mark">Y</span>
+            <span>YUDEI<small>GESTIÓN DE PROYECTOS</small></span>
+        </a>
+        <nav class="main-nav" aria-label="Navegación principal">
+            <button class="nav-button active" type="button" data-view="projects">Proyectos</button>
+            <button class="nav-button" type="button" data-view="users">Usuarios y roles</button>
+        </nav>
+        <span class="local-badge"><span class="status-dot"></span> Demo local</span>
+    </header>
 
-    <div class="container">
-        <h2>Mis Proyectos Activos</h2>
-        <div id="contenedor-proyectos">Cargando proyectos desde el servidor...</div>
-    </div>
+    <main class="page-shell">
+        <section class="page-heading">
+            <div>
+                <p class="eyebrow">ESPACIO DE TRABAJO</p>
+                <h1 id="dashboard-title">Mis proyectos</h1>
+                <p id="dashboard-subtitle">Organiza el equipo, los requisitos y las tareas en un solo lugar.</p>
+            </div>
+            <button class="button button-primary" id="new-project" type="button" data-action="new-project">＋ Nuevo proyecto</button>
+        </section>
 
-    <script>
-        fetch('http://localhost:3000/api/proyectos')
-            .then(respuesta => respuesta.json())
-            .then(proyectos => {
-                const contenedor = document.getElementById('contenedor-proyectos');
-                contenedor.innerHTML = ''; 
-                
-                proyectos.forEach(proyecto => {
-                    const div = document.createElement('div');
-                    div.className = 'card';
-                    div.innerHTML = `
-                        <div class="card-header">
-                            <h3>${proyecto.nombre}</h3>
-                            <span style="background:#eee; padding:5px; border-radius:4px;">Rol: ${proyecto.rol}</span>
-                        </div>
-                        <p><strong>Estado Actual:</strong> ${proyecto.estado}</p>
-                        
-                        <div class="actions">
-                            <a href="documentos.html?proyectoId=${proyecto.id}" class="btn btn-link">Ver Documentos y Tareas &rarr;</a>
-                            <button class="btn btn-secondary" onclick="alert('Mockup: Editar Info del Proyecto (RF-02)')">Editar</button>
-                            <button class="btn btn-secondary" onclick="alert('Mockup: Gestionar Integrantes (RF-03)')">Equipo</button>
-                            <button class="btn btn-danger" onclick="alert('Mockup: Eliminar Proyecto')">Eliminar</button>
-                        </div>
-                    `;
-                    contenedor.appendChild(div);
-                });
-            })
-            .catch(error => console.error('Error:', error));
-    </script>
+        <section class="stat-grid" aria-label="Resumen">
+            <article class="stat-card"><span class="stat-icon">▤</span><div><span class="stat-label">Proyectos</span><strong id="stat-projects">0</strong></div></article>
+            <article class="stat-card"><span class="stat-icon accent-teal">✓</span><div><span class="stat-label">Tareas pendientes</span><strong id="stat-tasks">0</strong></div></article>
+            <article class="stat-card"><span class="stat-icon accent-purple">◎</span><div><span class="stat-label">Personas</span><strong id="stat-users">0</strong></div></article>
+        </section>
+
+        <section id="projects-view" class="content-section">
+            <div class="section-heading"><div><h2>Proyectos activos</h2><p>Abre un proyecto para continuar el trabajo.</p></div></div>
+            <div id="projects-list" class="project-grid"></div>
+        </section>
+
+        <section id="users-view" class="content-section" hidden>
+            <div class="section-heading"><div><h2>Usuarios del sistema</h2><p>Administra las personas disponibles para integrar proyectos.</p></div><button class="button button-primary" type="button" data-action="new-user">＋ Agregar usuario</button></div>
+            <div class="management-grid">
+                <article class="panel"><div class="panel-heading"><div><h3>Personas</h3><p>Los usuarios asignados a proyectos no se pueden borrar hasta retirarlos de sus equipos.</p></div></div><div id="users-list"></div></article>
+                <article class="panel"><div class="panel-heading"><div><h3>Roles de proyecto</h3><p>Catálogo usado al asignar integrantes a un equipo.</p></div></div><form id="role-form" class="inline-form"><label class="sr-only" for="new-role-name">Nuevo rol</label><input id="new-role-name" name="name" maxlength="40" placeholder="Ej. Diseñador/a" required><button class="button button-secondary" type="submit">Agregar rol</button></form><div id="roles-list" class="role-list"></div></article>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer"><span>YUDEI · Gestión colaborativa de proyectos</span><span>Los datos de esta demo se guardan en este navegador.</span></footer>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <dialog id="app-modal" class="app-modal"><div id="modal-content"></div></dialog>
 </body>
 </html>
