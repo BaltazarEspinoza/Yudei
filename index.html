@@ -11,39 +11,37 @@
 <body data-page="dashboard">
     <header class="topbar">
         <a class="brand" href="index.html" aria-label="Yudei, inicio">
-            <span class="brand-mark">Y</span>
-            <span>YUDEI<small>GESTIÓN DE PROYECTOS</small></span>
+            <span class="brand-word">yudei<span class="brand-period">.</span></span>
         </a>
         <nav class="main-nav" aria-label="Navegación principal">
             <button class="nav-button active" type="button" data-view="projects">Proyectos</button>
             <button class="nav-button" type="button" data-view="users">Usuarios y roles</button>
         </nav>
-        <span class="local-badge"><span class="status-dot"></span> Demo local</span>
     </header>
 
     <main class="page-shell">
-        <section class="page-heading">
+        <section class="page-heading hero-heading">
             <div>
-                <p class="eyebrow">ESPACIO DE TRABAJO</p>
+                <p class="eyebrow hero-eyebrow">TU PORTAFOLIO</p>
                 <h1 id="dashboard-title">Mis proyectos</h1>
-                <p id="dashboard-subtitle">Organiza el equipo, los requisitos y las tareas en un solo lugar.</p>
+                <p id="dashboard-subtitle">Todo el avance de tu equipo, a simple vista.</p>
             </div>
-            <button class="button button-primary" id="new-project" type="button" data-action="new-project">＋ Nuevo proyecto</button>
+            <button class="button button-hero" id="new-project" type="button" data-action="new-project"><span aria-hidden="true">＋</span> Nuevo proyecto</button>
         </section>
 
         <section class="stat-grid" aria-label="Resumen">
-            <article class="stat-card"><span class="stat-icon">▤</span><div><span class="stat-label">Proyectos</span><strong id="stat-projects">0</strong></div></article>
-            <article class="stat-card"><span class="stat-icon accent-teal">✓</span><div><span class="stat-label">Tareas pendientes</span><strong id="stat-tasks">0</strong></div></article>
-            <article class="stat-card"><span class="stat-icon accent-purple">◎</span><div><span class="stat-label">Personas</span><strong id="stat-users">0</strong></div></article>
+            <article class="stat-card stat-blue"><div><span class="stat-label">Proyectos</span><strong id="stat-projects">0</strong></div><span class="stat-note">EN TU TABLERO</span></article>
+            <article class="stat-card stat-teal"><div><span class="stat-label">Tareas pendientes</span><strong id="stat-tasks">0</strong></div><span class="stat-note">POR RESOLVER</span></article>
+            <article class="stat-card stat-purple"><div><span class="stat-label">Personas</span><strong id="stat-users">0</strong></div><span class="stat-note">EN TU EQUIPO</span></article>
         </section>
 
         <section id="projects-view" class="content-section">
-            <div class="section-heading"><div><h2>Proyectos activos</h2><p>Abre un proyecto para continuar el trabajo.</p></div></div>
+            <div class="section-heading"><div><span class="section-caption">VISTA GENERAL</span><h2>Tus proyectos</h2></div></div>
             <div id="projects-list" class="project-grid"></div>
         </section>
 
         <section id="users-view" class="content-section" hidden>
-            <div class="section-heading"><div><h2>Usuarios del sistema</h2><p>Administra las personas disponibles para integrar proyectos.</p></div><button class="button button-primary" type="button" data-action="new-user">＋ Agregar usuario</button></div>
+            <div class="section-heading"><div><span class="section-caption">PERSONAS Y PERFILES</span><h2>Usuarios del sistema</h2><p>Personas disponibles para sumar a tus proyectos.</p></div><button class="button button-primary" type="button" data-action="new-user">＋ Agregar usuario</button></div>
             <div class="management-grid">
                 <article class="panel"><div class="panel-heading"><div><h3>Personas</h3><p>Los usuarios asignados a proyectos no se pueden borrar hasta retirarlos de sus equipos.</p></div></div><div id="users-list"></div></article>
                 <article class="panel"><div class="panel-heading"><div><h3>Roles de proyecto</h3><p>Catálogo usado al asignar integrantes a un equipo.</p></div></div><form id="role-form" class="inline-form"><label class="sr-only" for="new-role-name">Nuevo rol</label><input id="new-role-name" name="name" maxlength="40" placeholder="Ej. Diseñador/a" required><button class="button button-secondary" type="submit">Agregar rol</button></form><div id="roles-list" class="role-list"></div></article>
@@ -51,7 +49,6 @@
         </section>
     </main>
 
-    <footer class="site-footer"><span>YUDEI · Gestión colaborativa de proyectos</span><span>Los datos de esta demo se guardan en este navegador.</span></footer>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <dialog id="app-modal" class="app-modal"><div id="modal-content"></div></dialog>
 </body>

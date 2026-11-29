@@ -135,6 +135,10 @@
         return user ? user.name : "Integrante eliminado";
     }
 
+    function initials(name) {
+        return String(name || "?").trim().split(/\s+/).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
+    }
+
     function nextCode(prefix, items) {
         const largest = items.reduce((max, item) => {
             const match = String(item.code || "").match(new RegExp(`^${prefix}-(\\d+)$`));
@@ -163,8 +167,8 @@
         document.getElementById("users-view").hidden = !isUsers;
         document.getElementById("dashboard-title").textContent = isUsers ? "Usuarios y roles" : "Mis proyectos";
         document.getElementById("dashboard-subtitle").textContent = isUsers
-            ? "Administra el catálogo de personas y roles disponibles para tus equipos."
-            : "Organiza el equipo, los requisitos y las tareas en un solo lugar.";
+            ? "Personas y perfiles listos para entrar en acción."
+            : "Lo que está en marcha, a simple vista.";
         document.getElementById("new-project").hidden = isUsers;
         document.querySelectorAll("[data-view]").forEach(button => button.classList.toggle("active", button.dataset.view === dashboardView));
 
@@ -174,13 +178,18 @@
         document.getElementById("stat-users").textContent = data.users.length;
 
         const projectList = document.getElementById("projects-list");
-        projectList.innerHTML = data.projects.length ? data.projects.map(project => `
-            <article class="project-card">
-                <div class="project-card-top"><span class="status-pill ${project.status === "Completado" ? "status-done" : project.status === "En desarrollo" ? "status-progress" : "status-planned"}">${escapeHtml(project.status)}</span><span class="member-count">${project.members.length} ${project.members.length === 1 ? "integrante" : "integrantes"}</span></div>
-                <h3>${escapeHtml(project.name)}</h3><p class="project-description">${escapeHtml(project.description || "Sin descripción.")}</p>
-                <div class="project-dates"><span>Inicio</span><strong>${escapeHtml(formatDate(project.startDate))}</strong><span>Entrega</span><strong>${escapeHtml(formatDate(project.endDate))}</strong></div>
-                <div class="project-card-footer"><a class="button button-primary button-small" href="documentos.html?proyectoId=${encodeURIComponent(project.id)}">Abrir espacio <span aria-hidden="true">→</span></a><div class="button-group"><button class="button button-quiet button-small" type="button" data-action="edit-project" data-id="${escapeHtml(project.id)}">Editar</button><button class="button button-quiet button-small" type="button" data-action="open-team" data-id="${escapeHtml(project.id)}">Equipo</button><button class="button button-danger-quiet button-small" type="button" data-action="delete-project" data-id="${escapeHtml(project.id)}">Eliminar</button></div></div>
-            </article>`).join("") : `<div class="empty-state"><span class="empty-icon">＋</span><h3>Aún no hay proyectos</h3><p>Crea un proyecto para empezar a organizar el trabajo.</p><button class="button button-primary" type="button" data-action="new-project">Crear proyecto</button></div>`;
+        projectList.innerHTML = data.projects.length ? data.projects.map((project, index) => `
+            <article class="project-card project-tone-${index % 4}">
+                <div class="project-cover"><span class="cover-orbit cover-orbit-one"></span><span class="cover-orbit cover-orbit-two"></span><span class="project-letter">${escapeHtml(initials(project.name).slice(0, 1))}</span><span class="cover-caption">PROYECTO&nbsp; / &nbsp;${String(index + 1).padStart(2, "0")}</span></div>
+                <div class="project-card-content">
+                    <div class="project-card-top"><span class="status-pill ${project.status === "Completado" ? "status-done" : project.status === "En desarrollo" ? "status-progress" : "status-planned"}">${escapeHtml(project.status)}</span><div class="button-group"><button class="button button-quiet button-small" type="button" data-action="edit-project" data-id="${escapeHtml(project.id)}">Editar</button><button class="button button-quiet button-small" type="button" data-action="open-team" data-id="${escapeHtml(project.id)}">Equipo</button><button class="button button-danger-quiet button-small" type="button" data-action="delete-project" data-id="${escapeHtml(project.id)}">Eliminar</button></div></div>
+                    <h3>${escapeHtml(project.name)}</h3><p class="project-description">${escapeHtml(project.description || "Sin descripción.")}</p>
+                    <div class="project-mini-stats"><span><strong>${project.milestones.length}</strong> hitos</span><span><strong>${project.tasks.filter(task => task.state !== "Completada").length}</strong> pendientes</span><span><strong>${project.userRequirements.length + project.softwareRequirements.length}</strong> requisitos</span></div>
+                    <div class="project-dates"><span>INICIO</span><strong>${escapeHtml(formatDate(project.startDate))}</strong><span>ENTREGA</span><strong>${escapeHtml(formatDate(project.endDate))}</strong></div>
+                    <div class="project-card-footer"><div class="project-team"><div class="avatar-stack" aria-label="Integrantes del proyecto">${project.members.slice(0, 3).map((member, memberIndex) => `<span class="stack-avatar avatar-tone-${memberIndex % 3}" title="${escapeHtml(memberName(project, member.userId))}">${escapeHtml(initials(memberName(project, member.userId)))}</span>`).join("")}${project.members.length > 3 ? `<span class="stack-avatar avatar-more">+${project.members.length - 3}</span>` : ""}</div><span>${project.members.length} ${project.members.length === 1 ? "persona" : "personas"}</span></div></div>
+                    <a class="button project-open" href="documentos.html?proyectoId=${encodeURIComponent(project.id)}">Abrir proyecto <span aria-hidden="true">↗</span></a>
+                </div>
+            </article>`).join("") : `<div class="empty-state"><span class="empty-icon">＋</span><h3>Aún no hay proyectos</h3><p>Crea el primero para empezar a organizar el trabajo.</p><button class="button button-primary" type="button" data-action="new-project">Crear proyecto</button></div>`;
 
         if (isUsers) {
             renderUsers();
