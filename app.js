@@ -1,7 +1,6 @@
 (function () {
     "use strict";
 
-    const STORAGE_KEY = "yudei-demo-v1";
     const ROLE_CATALOG = ["Jefe de proyecto", "Analista", "Diseñador/a", "Implementador/a", "Tester"];
     const TASK_STATES = ["Pendiente", "En progreso", "Completada"];
     const page = document.body.dataset.page;
@@ -13,70 +12,26 @@
     let workspaceTab = "overview";
     let modalProjectId = null;
 
-    function demoData() {
+    async function loadData() {
+        const response = await fetch("/api/data");
+        if (!response.ok) {
+            throw new Error(`No se pudieron cargar los archivos JSON: ${response.status}`);
+        }
+
+        const saved = await response.json();
+        if (!saved || !Array.isArray(saved.users) || !Array.isArray(saved.projects)) {
+            throw new Error("La respuesta del servidor no contiene listas válidas de usuarios y proyectos.");
+        }
+
         return {
-            users: [
-                { id: "u-baltazar", name: "Baltazar Espinoza", email: "baltazar@ejemplo.cl" },
-                { id: "u-paul", name: "Paul Coussy", email: "paul@ejemplo.cl" }
-            ],
+            users: saved.users,
             roles: ROLE_CATALOG.slice(),
-            projects: [{
-                id: "p-yudei",
-                name: "Yudei",
-                description: "Plataforma sencilla para organizar proyectos, requisitos y tareas del equipo.",
-                startDate: "2026-10-01",
-                endDate: "2027-02-28",
-                status: "En desarrollo",
-                members: [
-                    { userId: "u-baltazar", role: "Jefe de proyecto" },
-                    { userId: "u-paul", role: "Analista" }
-                ],
-                milestones: [{
-                    id: "m-primer-prototipo",
-                    name: "Prototipo funcional",
-                    description: "Gestión básica de proyectos y elementos de trabajo.",
-                    startDate: "2026-11-01",
-                    endDate: "2027-01-31"
-                }],
-                userRequirements: [{
-                    id: "ru-necesidad-equipo",
-                    code: "RU-001",
-                    description: "Como integrante, necesito ver las tareas y sus responsables para coordinar el trabajo.",
-                    priority: "Alta"
-                }],
-                softwareRequirements: [{
-                    id: "rs-tablero-tareas",
-                    code: "RS-001",
-                    description: "El sistema mostrará las tareas agrupadas por estado.",
-                    type: "Funcional",
-                    priority: "Alta",
-                    userRequirementId: "ru-necesidad-equipo"
-                }],
-                tasks: [{
-                    id: "t-tablero",
-                    title: "Diseñar el tablero de tareas",
-                    description: "Mostrar tareas pendientes, en progreso y completadas.",
-                    milestoneId: "m-primer-prototipo",
-                    dueDate: "2027-01-15",
-                    userId: "u-paul",
-                    softwareRequirementId: "rs-tablero-tareas",
-                    state: "En progreso"
-                }]
-            }]
+            projects: saved.projects
         };
     }
 
-    function loadData() {
-        try {
-            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-            if (saved && Array.isArray(saved.users) && Array.isArray(saved.roles) && Array.isArray(saved.projects)) return saved;
-        } catch (error) {
-            // Si el almacenamiento no se puede leer, se inicia con los datos de demostración.
-        }
-        return demoData();
-    }
-
-    const data = loadData();
+    let data;
+    let saveQueue = Promise.resolve();
 
     function id(prefix) {
         const randomPart = window.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -113,13 +68,27 @@
         toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 3000);
     }
 
-    function save() {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-        } catch (error) {
-            showToast("No se pudieron guardar los cambios en este navegador.");
-        }
+    function save(successMessage) {
+        const payload = JSON.stringify({ users: data.users, projects: data.projects });
         render();
+        const request = saveQueue.then(async () => {
+            const response = await fetch("/api/data", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: payload
+            });
+            if (!response.ok) {
+                const result = await response.json().catch(() => null);
+                throw new Error(result && result.error ? result.error : `HTTP ${response.status}`);
+            }
+        });
+        saveQueue = request.catch(() => {});
+        return request.then(() => {
+            if (successMessage) showToast(successMessage);
+        }).catch(error => {
+            console.error("No se pudieron guardar los cambios en los archivos JSON.", error);
+            showToast("No se pudieron guardar los cambios en los archivos JSON.");
+        });
     }
 
     function projectById(projectId) {
@@ -373,8 +342,7 @@
             data.projects.unshift({ id: id("project"), name, description, startDate, endDate, status: fields.get("status"), members: [{ userId: ownerId, role: "Jefe de proyecto" }], milestones: [], userRequirements: [], softwareRequirements: [], tasks: [] });
         }
         closeModal();
-        save();
-        showToast(projectId ? "Proyecto actualizado." : "Proyecto creado.");
+        save(projectId ? "Proyecto actualizado." : "Proyecto creado.");
     }
 
     function handleUserForm(form) {
@@ -388,8 +356,7 @@
         if (user) Object.assign(user, { name, email });
         else data.users.push({ id: id("user"), name, email });
         closeModal();
-        save();
-        showToast(user ? "Usuario actualizado." : "Usuario agregado.");
+        save(user ? "Usuario actualizado." : "Usuario agregado.");
     }
 
     function handleMemberForm(form, project) {
@@ -400,8 +367,7 @@
         if (project.members.some(member => member.userId === userId)) return setError(form, "Esta persona ya pertenece al equipo.");
         project.members.push({ userId, role });
         closeModal();
-        save();
-        showToast("Integrante agregado al proyecto.");
+        save("Integrante agregado al proyecto.");
     }
 
     function handleMemberRoleForm(form, project) {
@@ -410,8 +376,7 @@
         if (!member || !data.roles.includes(role)) return setError(form, "Selecciona un rol disponible.");
         if (member.role === "Jefe de proyecto" && role !== "Jefe de proyecto" && !project.members.some(item => item.userId !== member.userId && item.role === "Jefe de proyecto")) return setError(form, "El proyecto debe conservar al menos un jefe de proyecto.");
         member.role = role;
-        save();
-        showToast("Rol del integrante actualizado.");
+        save("Rol del integrante actualizado.");
         showTeam(project);
     }
 
@@ -428,7 +393,7 @@
         if (!values.name) return setError(form, "Escribe el nombre del hito.");
         if (milestone) Object.assign(milestone, values);
         else project.milestones.push({ id: id("milestone"), ...values });
-        closeModal(); save(); showToast(milestone ? "Hito actualizado." : "Hito creado.");
+        closeModal(); save(milestone ? "Hito actualizado." : "Hito creado.");
     }
 
     function handleUserRequirementForm(form, project) {
@@ -439,7 +404,7 @@
         if (!values.description) return setError(form, "Escribe la descripción del requisito.");
         if (requirement) Object.assign(requirement, values);
         else project.userRequirements.push({ id: id("user-requirement"), code: nextCode("RU", project.userRequirements), ...values });
-        closeModal(); save(); showToast(requirement ? "Requisito actualizado." : "Requisito de usuario creado.");
+        closeModal(); save(requirement ? "Requisito actualizado." : "Requisito de usuario creado.");
     }
 
     function handleSoftwareRequirementForm(form, project) {
@@ -452,7 +417,7 @@
         if (!values.description) return setError(form, "Escribe la descripción del requisito.");
         if (requirement) Object.assign(requirement, values);
         else project.softwareRequirements.push({ id: id("software-requirement"), code: nextCode("RS", project.softwareRequirements), ...values });
-        closeModal(); save(); showToast(requirement ? "Requisito de software actualizado." : "Requisito de software creado.");
+        closeModal(); save(requirement ? "Requisito de software actualizado." : "Requisito de software creado.");
     }
 
     function handleTaskForm(form, project) {
@@ -472,10 +437,11 @@
         if (!values.title) return setError(form, "Escribe el título de la tarea.");
         if (task) Object.assign(task, values);
         else project.tasks.push({ id: id("task"), ...values });
-        closeModal(); save(); showToast(task ? "Tarea actualizada." : "Tarea creada y asignada.");
+        closeModal(); save(task ? "Tarea actualizada." : "Tarea creada y asignada.");
     }
 
     function handleSubmit(event) {
+        if (!data) return;
         const form = event.target.closest("form");
         if (!form) return;
         if (form.id === "role-form") {
@@ -486,8 +452,7 @@
             if (data.roles.some(item => item.toLowerCase() === role.toLowerCase())) return showToast("Ese rol ya está en el catálogo.");
             data.roles.push(role);
             input.value = "";
-            save();
-            showToast("Rol agregado.");
+            showToast("Rol agregado solo durante esta sesión.");
             return;
         }
         const kind = form.dataset.form;
@@ -510,14 +475,14 @@
         if (used) return showToast("Quita primero a esta persona de sus equipos.");
         if (!window.confirm("¿Eliminar este usuario del sistema?")) return;
         data.users = data.users.filter(user => user.id !== userId);
-        save(); showToast("Usuario eliminado.");
+        save("Usuario eliminado.");
     }
 
     function deleteProject(projectId) {
         const project = projectById(projectId);
         if (!project || !window.confirm(`¿Eliminar el proyecto “${project.name}” y todos sus elementos?`)) return;
         data.projects = data.projects.filter(item => item.id !== projectId);
-        save(); showToast("Proyecto eliminado.");
+        save("Proyecto eliminado.");
     }
 
     function removeMember(project, userId) {
@@ -526,27 +491,26 @@
         if (member.role === "Jefe de proyecto" && !project.members.some(item => item.userId !== userId && item.role === "Jefe de proyecto")) return showToast("El proyecto debe conservar al menos un jefe de proyecto.");
         if (project.tasks.some(task => task.userId === userId)) return showToast("Reasigna primero las tareas de esta persona.");
         project.members = project.members.filter(item => item.userId !== userId);
-        save();
-        showToast("Integrante retirado del proyecto.");
+        save("Integrante retirado del proyecto.");
         showTeam(project);
     }
 
     function deleteMilestone(project, milestoneId) {
         if (project.tasks.some(task => task.milestoneId === milestoneId)) return showToast("El hito tiene tareas. Elimínalas o asígnalas a otro hito primero.");
         project.milestones = project.milestones.filter(item => item.id !== milestoneId);
-        save(); showToast("Hito eliminado.");
+        save("Hito eliminado.");
     }
 
     function deleteUserRequirement(project, requirementId) {
         if (project.softwareRequirements.some(item => item.userRequirementId === requirementId)) return showToast("Hay requisitos de software vinculados. Edita esos vínculos primero.");
         project.userRequirements = project.userRequirements.filter(item => item.id !== requirementId);
-        save(); showToast("Requisito de usuario eliminado.");
+        save("Requisito de usuario eliminado.");
     }
 
     function deleteSoftwareRequirement(project, requirementId) {
         if (project.tasks.some(item => item.softwareRequirementId === requirementId)) return showToast("Hay tareas vinculadas. Edita o elimina esas tareas primero.");
         project.softwareRequirements = project.softwareRequirements.filter(item => item.id !== requirementId);
-        save(); showToast("Requisito de software eliminado.");
+        save("Requisito de software eliminado.");
     }
 
     function handleAction(action, element) {
@@ -563,7 +527,7 @@
             if (role === "Jefe de proyecto") return showToast("El rol de jefe de proyecto es necesario para crear proyectos.");
             if (data.projects.some(item => item.members.some(member => member.role === role))) return showToast("Cambia primero el rol de los integrantes que lo usan.");
             data.roles = data.roles.filter(item => item !== role);
-            save(); return showToast("Rol eliminado.");
+            return showToast("Rol eliminado solo durante esta sesión.");
         }
         if (action === "open-team") return project ? showTeam(project) : showToast("No se encontró el proyecto.");
         if (!project) return;
@@ -581,11 +545,12 @@
         if (action === "edit-task") return showTaskForm(project, project.tasks.find(item => item.id === element.dataset.id));
         if (action === "delete-task") {
             project.tasks = project.tasks.filter(item => item.id !== element.dataset.id);
-            save(); return showToast("Tarea eliminada.");
+            return save("Tarea eliminada.");
         }
     }
 
     document.addEventListener("click", event => {
+        if (!data) return;
         const view = event.target.closest("[data-view]");
         if (view) {
             dashboardView = view.dataset.view;
@@ -611,14 +576,14 @@
     document.addEventListener("submit", handleSubmit);
 
     document.addEventListener("change", event => {
+        if (!data) return;
         const control = event.target.closest('[data-action="task-state"]');
         if (!control) return;
         const project = workspaceProject();
         const task = project && project.tasks.find(item => item.id === control.dataset.id);
         if (!task || !TASK_STATES.includes(control.value)) return;
         task.state = control.value;
-        save();
-        showToast("Estado de la tarea actualizado.");
+        save("Estado de la tarea actualizado.");
     });
 
     function render() {
@@ -626,5 +591,11 @@
         else renderDashboard();
     }
 
-    render();
+    loadData().then(loadedData => {
+        data = loadedData;
+        render();
+    }).catch(error => {
+        console.error("No se pudieron cargar users.json y projects.json.", error);
+        showToast("No se pudieron cargar los datos. Revisa el servidor y los archivos JSON.");
+    });
 }());
