@@ -1,6 +1,9 @@
 const express = require('express');
+const dotenv = require('dotenv');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+
+dotenv.config({ path: path.join(__dirname, '.env') });
 
 const app = express();
 const port = process.env.PORT || 3000;
